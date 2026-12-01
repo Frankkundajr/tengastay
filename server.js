@@ -1,7 +1,7 @@
 "use strict";
 const http = require("http"), fs = require("fs"), path = require("path");
 const E = require("./engine"), PUB = path.join(__dirname, "public"), PORT = process.env.PORT || 3000;
-const types = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript" };
+const types = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".jpg": "image/jpeg" };
 http.createServer((req, res) => {
   const send = (c, o) => { res.writeHead(c, { "Content-Type": "application/json" }); res.end(JSON.stringify(o)); };
   const url = req.url.split("?")[0];

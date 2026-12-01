@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7f4">
+  <title>TengaStay | Rental workspace</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="#overview" aria-label="TengaStay home">
+        <span class="brand-mark">T</span>
+        <span>Tenga<span class="brand-light">Stay</span><small>RENTAL WORKSPACE</small></span>
+      </a>
+      <div class="side-label">WORKSPACE</div>
+      <nav class="nav-list" aria-label="Workspace navigation">
+        <a class="nav-link active" href="#overview">Overview</a>
+        <a class="nav-link" href="#listings">Find a room</a>
+        <a class="nav-link" href="#manage">Properties &amp; enquiries</a>
+        <a class="nav-link" href="#rent">Booking &amp; rent</a>
+        <a class="nav-link" href="#returns">Tax pocket</a>
+        <a class="nav-link" href="#records">Rental record</a>
+        <a class="nav-link" href="#integration">Provider workspace</a>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="demo-label"><span class="pulse-dot"></span> DEMO ENVIRONMENT</div>
+        <p>Payments and tax filing are simulated. No real money is moved.</p>
+        <a href="#settings" class="nav-link"><span>⚙</span> Settings</a>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <button class="menu-button" id="menu-toggle" aria-label="Toggle navigation" aria-expanded="false">☰</button>
+        <div class="breadcrumb">TengaStay <span>/</span> <strong id="current-section">Overview</strong></div>
+        <label class="role-picker">VIEW AS
+          <select id="role-select" aria-label="Demo workspace view">
+            <option value="tenant">Tenant</option>
+            <option value="landlord">Landlord</option>
+            <option value="sponsor">Sponsor</option>
+            <option value="zra">ZRA officer</option>
+            <option value="zamtel">Zamtel</option><option value="lender">Lender</option>
+          </select>
+        </label>
+      </header>
+
+      <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+
+      <section class="page-section active" id="overview" data-title="Overview">
+        <div class="welcome-row">
+          <div>
+            <div class="eyebrow" id="welcome-eyebrow">TENANT WORKSPACE · DEMO</div>
+            <h1 id="welcome-title">Find your next room.</h1>
+            <p class="lead" id="welcome-copy">A clearer way to find a place, track rent, and keep a rental record.</p>
+          </div>
+          <div class="period-chip"><span class="pulse-dot"></span><span id="period-label">Loading period…</span></div>
+        </div>
+        <div class="stat-grid" id="overview-stats"></div><div class="content-grid">
+          <article class="panel">
+            <div class="panel-heading"><div><div class="eyebrow">YOUR NEXT STEP</div><h2 id="next-title">Explore available rooms</h2></div></div>
+            <p id="next-copy">Check listing details and trust signals before you enquire.</p>
+            <a class="button button-primary" href="#listings" id="next-link">Browse rooms</a>
+          </article>
+          <article class="panel" id="overview-secondary"></article>
+        </div>
+        <div class="disclaimer"><strong>Prototype notice</strong><span>Provider payments, escrow, and tax filing are demonstrations only. Tax settings are placeholders; confirm current rules with ZRA.</span></div>
+      </section>
+
+      <section class="page-section" id="listings" data-title="Find a room">
+        <div class="page-heading"><div class="eyebrow">ROOM DISCOVERY</div><h1>Find a room</h1><p class="lead">Compare sample listings and their rules-based trust signals.</p></div>
+        <div class="filter-row">
+          <label class="search-box"><input id="room-search" type="search" placeholder="Search by room, location or amenity" aria-label="Search rooms or locations"></label>
+          <label class="budget-filter">MAX BUDGET <span>K</span><input id="budget-filter" type="number" min="0" placeholder="Any"></label>
+          <label class="budget-filter">AVAILABILITY
+            <select id="availability-filter"><option value="any">All listings</option><option value="fresh">Recently confirmed</option></select>
+          </label>
+        </div>
+        <div class="extra-filters"><label>Room type<select id="type-filter"><option value="">All types</option><option>Single room</option><option>Self-contained</option><option>Shared room</option></select></label><label>Amenity<select id="amenity-filter"><option value="">Any amenity</option><option>Wi-Fi</option><option>Private bathroom</option><option>Study desk</option><option>Furnished</option></select></label></div><p class="result-count" id="result-count" aria-live="polite"></p>
+        <div class="room-grid" id="room-list"></div>
+        <dialog id="room-dialog" aria-labelledby="room-detail-title">
+          <form method="dialog"><button class="button button-quiet close-dialog" aria-label="Close room details">Close</button></form>
+          <p class="dialog-notice status-message" role="status" hidden></p><div id="room-detail"></div>
+        </dialog>
+      </section>
+
+      <section class="page-section" id="rent" data-title="Booking &amp; rent">
+        <div class="page-heading"><h1 id="rent-title">Booking &amp; rent</h1><p class="lead" id="rent-lead"></p></div>
+        <div id="rent-workspace"></div>
+      </section>
+
+      <section class="page-section" id="manage" data-title="Properties &amp; enquiries">
+        <div class="page-heading"><h1>Properties &amp; enquiries</h1><p class="lead">Confirm vacancies and respond to tenant viewing requests.</p></div>
+        <details class="panel listing-form"><summary>Publish a sample room</summary><form class="settings-form" id="publish-form"><label>Room name<input name="name" required maxlength="80"></label><label>Room type<select name="type"><option>Single room</option><option>Self-contained</option><option>Shared room</option></select></label><label>Monthly rent (K)<input name="rent" type="number" min="1" required></label><label>Deposit (K)<input name="deposit" type="number" min="1" required></label><label>Description<input name="description" maxlength="300" required></label><button class="button button-primary">Publish room</button></form><p class="small-note">New sample listings appear as unverified with an illustrative photo.</p></details><div id="manage-list" class="room-grid"></div>
+      </section>
+
+      <section class="page-section" id="returns" data-title="Tax pocket">
+        <div class="page-heading"><div class="eyebrow">LANDLORD TOOLS · SIMULATED</div><h1>Tax pocket &amp; returns</h1><p class="lead">Review the estimate, generate a sample filing prompt, and submit a mock return.</p></div>
+        <div class="content-grid">
+          <article class="panel tax-card"><div class="eyebrow">ESTIMATED TAX THIS PERIOD</div><div class="big-amount" id="return-tax">K0</div><p>Tax pocket <strong id="return-pocket">K0</strong></p><div class="tax-progress"><span id="tax-progress"></span></div><p id="filing-summary"></p><div class="small-note">Calculated using the current demo nil band and rate.</div></article>
+          <article class="panel"><div class="panel-heading"><div><div class="eyebrow">FILING FLOW</div><h2>Review before filing</h2></div></div><p>Generate a sample SMS/USSD prompt. Filing creates a mock reference and a rental-record entry.</p><div class="button-stack horizontal"><button class="button button-secondary" data-action="prompt">Generate prompt</button><button class="button button-secondary" data-action="review">Review · reply 2</button><button class="button button-primary" data-action="review-file">File and pay · reply 1</button></div><pre class="sms-preview" id="sms-preview">No filing prompt generated yet.</pre></article>
+        </div>
+        <article class="panel table-panel"><div class="panel-heading"><div><div class="eyebrow">SUBMISSIONS</div><h2>Return history</h2></div></div><div class="table-wrap"><table><thead><tr><th>PERIOD</th><th>PROPERTY</th><th>RENT</th><th>TAX</th><th>REFERENCE</th><th>TOP-UP</th></tr></thead><tbody id="return-rows"></tbody></table></div></article>
+      </section>
+
+      <section class="page-section" id="records" data-title="Rental record">
+        <div class="page-heading"><div class="eyebrow">YOUR RENTAL HISTORY</div><h1 id="record-title">Rental-income record</h1><p class="lead" id="record-lead"></p></div>
+        <article class="panel table-panel"><div class="panel-heading"><div><div class="eyebrow">RENTAL HISTORY</div><h2>Recorded periods</h2></div><span class="demo-tag">DEMO DATA</span></div><div id="record-table"></div></article>
+        <div class="content-grid record-extras" id="record-extras">
+          <article class="panel"><div class="panel-heading"><div><div class="eyebrow">OPTIONAL SHARING</div><h2>Lender consent</h2></div></div><p>Preview the filed monthly totals a lender could see after consent.</p><p id="lender-preview"></p><label class="toggle-row"><span>Allow sample record sharing</span><input type="checkbox" id="consent-toggle"><span class="toggle"></span></label></article>
+          
+        </div>
+      </section>
+
+      <section class="page-section" id="settings" data-title="Settings">
+        <div class="page-heading"><div class="eyebrow">DEMO CONFIGURATION</div><h1>Settings</h1><p class="lead">Tax values are placeholders for this prototype and are not tax advice.</p></div>
+        <article class="panel settings-panel"><div class="panel-heading"><div><div class="eyebrow">TAX ESTIMATE</div><h2>Nil band &amp; rate</h2></div><span class="demo-tag">PLACEHOLDER VALUES</span></div><form id="config-form" class="settings-form"><label>Monthly nil band (K)<input id="nil-monthly" type="number" min="0" step="1" required></label><label>Tax rate (%)<input id="tax-rate" type="number" min="0" max="100" step="0.1" required></label><button class="button button-primary" type="submit">Save demo settings</button></form><div class="disclaimer"><strong>Confirm with ZRA</strong><span>Tax rules can change. Do not use these estimates for real filings.</span></div></article>
+        <article class="panel reset-panel"><div><div class="eyebrow">SYNTHETIC DATA</div><h2>Reset the demonstration</h2><p>Clears the saved demo payments, returns, and consent from this workspace.</p></div><button class="button button-danger" data-action="reset">Reset demo data</button></article>
+      </section>
+
+      <section class="page-section" id="integration" data-title="Integration view">
+        <div class="page-heading"><div class="eyebrow" id="integration-eyebrow">SIMULATED PROVIDER VIEW</div><h1 id="integration-title">Integration workspace</h1><p class="lead" id="integration-copy">This is an illustrative view; no live provider integration is connected.</p></div>
+        <div id="integration-content"></div>
+      </section>
+
+      <dialog id="flow-dialog" aria-labelledby="flow-dialog-title"><div class="detail-body"><h2 id="flow-dialog-title"></h2><div id="flow-dialog-body"></div><p class="dialog-notice status-message" role="status" hidden></p><div class="button-stack"><form method="dialog"><button class="button button-quiet">Close</button></form><button id="confirm-flow" class="button button-primary" type="button">Confirm</button></div></div></dialog><footer class="footer"><span>TengaStay prototype</span><span>Illustrative only · No live integrations</span></footer>
+    </main>
+  </div>
+</body>
+</html>
+
+
