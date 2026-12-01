@@ -1,0 +1,14 @@
+{
+  "name": "tengastay",
+  "version": "0.3.0",
+  "private": true,
+  "description": "TengaStay prototype: find the room, pay the rent, keep the record. ZRA x Zamtel Innovation Challenge 2026.",
+  "scripts": {
+    "start": "node server.js",
+    "reset": "node -e \"require('fs').rmSync('data',{recursive:true,force:true})\""
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "UNLICENSED"
+}
