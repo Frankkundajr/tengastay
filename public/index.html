@@ -11,16 +11,16 @@
 <body>
   <div class="app-shell">
     <aside class="sidebar">
-      <a class="brand" href="#overview" aria-label="TengaStay home">
+      <a class="brand" href="#listings" aria-label="TengaStay home">
         <span class="brand-mark">T</span>
         <span>Tenga<span class="brand-light">Stay</span><small>RENTAL WORKSPACE</small></span>
       </a>
       <div class="side-label">WORKSPACE</div>
       <nav class="nav-list" aria-label="Workspace navigation">
-        <a class="nav-link active" href="#overview">Overview</a>
-        <a class="nav-link" href="#listings">Find a room</a>
+        <a class="nav-link active" href="#listings" aria-current="page">Find a room</a>
         <a class="nav-link" href="#manage">Properties &amp; enquiries</a>
         <a class="nav-link" href="#rent">Booking &amp; rent</a>
+        <a class="nav-link" href="#overview">Overview</a>
         <a class="nav-link" href="#returns">Tax pocket</a>
         <a class="nav-link" href="#records">Rental record</a>
         <a class="nav-link" href="#integration">Provider workspace</a>
@@ -35,21 +35,20 @@
     <main class="main-content">
       <header class="topbar">
         <button class="menu-button" id="menu-toggle" aria-label="Toggle navigation" aria-expanded="false">☰</button>
-        <div class="breadcrumb">TengaStay <span>/</span> <strong id="current-section">Overview</strong></div>
+        <div class="breadcrumb">TengaStay <span>/</span> <strong id="current-section">Find a room</strong></div>
         <label class="role-picker">VIEW AS
           <select id="role-select" aria-label="Demo workspace view">
             <option value="tenant">Tenant</option>
             <option value="landlord">Landlord</option>
-            <option value="sponsor">Sponsor</option>
             <option value="zra">ZRA officer</option>
-            <option value="zamtel">Zamtel</option><option value="lender">Lender</option>
+            <option value="zamtel">Zamtel</option>
           </select>
         </label>
       </header>
 
       <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
 
-      <section class="page-section active" id="overview" data-title="Overview">
+      <section class="page-section" id="overview" data-title="Overview">
         <div class="welcome-row">
           <div>
             <div class="eyebrow" id="welcome-eyebrow">TENANT WORKSPACE · DEMO</div>
@@ -69,13 +68,13 @@
         <div class="disclaimer"><strong>Prototype notice</strong><span>Provider payments, escrow, and tax filing are demonstrations only. Tax settings are placeholders; confirm current rules with ZRA.</span></div>
       </section>
 
-      <section class="page-section" id="listings" data-title="Find a room">
+      <section class="page-section active" id="listings" data-title="Find a room">
         <div class="page-heading"><div class="eyebrow">ROOM DISCOVERY</div><h1>Find a room</h1><p class="lead">Compare sample listings and their rules-based trust signals.</p></div>
         <div class="filter-row">
           <label class="search-box"><input id="room-search" type="search" placeholder="Search by room, location or amenity" aria-label="Search rooms or locations"></label>
           <label class="budget-filter">MAX BUDGET <span>K</span><input id="budget-filter" type="number" min="0" placeholder="Any"></label>
           <label class="budget-filter">AVAILABILITY
-            <select id="availability-filter"><option value="any">All listings</option><option value="fresh">Recently confirmed</option></select>
+            <select id="availability-filter"><option value="available">Available rooms</option><option value="fresh">Recently confirmed</option><option value="any">All listings</option></select>
           </label>
         </div>
         <div class="extra-filters"><label>Room type<select id="type-filter"><option value="">All types</option><option>Single room</option><option>Self-contained</option><option>Shared room</option></select></label><label>Amenity<select id="amenity-filter"><option value="">Any amenity</option><option>Wi-Fi</option><option>Private bathroom</option><option>Study desk</option><option>Furnished</option></select></label></div><p class="result-count" id="result-count" aria-live="polite"></p>
@@ -106,18 +105,14 @@
       </section>
 
       <section class="page-section" id="records" data-title="Rental record">
-        <div class="page-heading"><div class="eyebrow">YOUR RENTAL HISTORY</div><h1 id="record-title">Rental-income record</h1><p class="lead" id="record-lead"></p></div>
+        <div class="page-heading"><div class="eyebrow">YOUR RENTAL HISTORY</div><h1>Rental-income record</h1><p class="lead">Review your filed rental income by property and period.</p></div>
         <article class="panel table-panel"><div class="panel-heading"><div><div class="eyebrow">RENTAL HISTORY</div><h2>Recorded periods</h2></div><span class="demo-tag">DEMO DATA</span></div><div id="record-table"></div></article>
-        <div class="content-grid record-extras" id="record-extras">
-          <article class="panel"><div class="panel-heading"><div><div class="eyebrow">OPTIONAL SHARING</div><h2>Lender consent</h2></div></div><p>Preview the filed monthly totals a lender could see after consent.</p><p id="lender-preview"></p><label class="toggle-row"><span>Allow sample record sharing</span><input type="checkbox" id="consent-toggle"><span class="toggle"></span></label></article>
-          
-        </div>
       </section>
 
       <section class="page-section" id="settings" data-title="Settings">
         <div class="page-heading"><div class="eyebrow">DEMO CONFIGURATION</div><h1>Settings</h1><p class="lead">Tax values are placeholders for this prototype and are not tax advice.</p></div>
         <article class="panel settings-panel"><div class="panel-heading"><div><div class="eyebrow">TAX ESTIMATE</div><h2>Nil band &amp; rate</h2></div><span class="demo-tag">PLACEHOLDER VALUES</span></div><form id="config-form" class="settings-form"><label>Monthly nil band (K)<input id="nil-monthly" type="number" min="0" step="1" required></label><label>Tax rate (%)<input id="tax-rate" type="number" min="0" max="100" step="0.1" required></label><button class="button button-primary" type="submit">Save demo settings</button></form><div class="disclaimer"><strong>Confirm with ZRA</strong><span>Tax rules can change. Do not use these estimates for real filings.</span></div></article>
-        <article class="panel reset-panel"><div><div class="eyebrow">SYNTHETIC DATA</div><h2>Reset the demonstration</h2><p>Clears the saved demo payments, returns, and consent from this workspace.</p></div><button class="button button-danger" data-action="reset">Reset demo data</button></article>
+        <article class="panel reset-panel"><div><div class="eyebrow">SYNTHETIC DATA</div><h2>Reset the demonstration</h2><p>Clears the saved demo payments and returns from this workspace.</p></div><button class="button button-danger" data-action="reset">Reset demo data</button></article>
       </section>
 
       <section class="page-section" id="integration" data-title="Integration view">
@@ -130,5 +125,3 @@
   </div>
 </body>
 </html>
-
-

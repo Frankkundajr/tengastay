@@ -8,12 +8,10 @@ const escapeHTML = value => String(value ?? "").replace(/[&<>"']/g, char => ({
 const money = value => "K" + Number(value || 0).toLocaleString("en-ZM", { maximumFractionDigits: 2 });
 const state = { data: null, role: "tenant", room: null, busy: false };
 const roles = {
-  tenant: { name: "Tenant", title: "Find a room near campus.", copy: "Compare student rooms, arrange a viewing and track your booking and rent.", pages: ["overview", "listings", "rent"], home: "overview" },
+  tenant: { name: "Tenant", title: "Find a room near campus.", copy: "Compare student rooms, arrange a viewing and track your booking and rent.", pages: ["listings", "rent", "overview"], home: "listings" },
   landlord: { name: "Landlord", title: "Manage your rentals in one place.", copy: "Handle enquiries, track rent and prepare your monthly return.", pages: ["overview", "manage", "rent", "returns", "records", "settings"], home: "overview" },
-  sponsor: { name: "Sponsor", title: "Support a student’s rent.", copy: "Review the booked property, pay the current rent and keep a receipt.", pages: ["overview", "rent"], home: "overview" },
   zra: { name: "ZRA", pages: ["integration"], home: "integration" },
   zamtel: { name: "Zamtel", pages: ["integration"], home: "integration" },
-  lender: { name: "Lender", pages: ["records"], home: "records" }
 };
 const statusNames = { none: "Not started", held: "In escrow", released: "Released", refunded: "Refunded", pending: "Pending", settled: "Settled", failed: "Failed", reversed: "Reversed", adjustment: "Adjustment", logged: "Self-reported" };
 const label = status => statusNames[status] || status;
@@ -62,9 +60,9 @@ async function runAction(action, body = {}) {
       enquire: "Viewing request sent.", reply: "Viewing time offered to the tenant.", vacancy: "Availability updated.",
       deposit: "Deposit held in simulated escrow.", release: "Move-in confirmed. The deposit has been released.",
       rent: "Payment recorded. Check the status below.", settle: "Payment confirmed. A receipt is now available.",
-      cash: "Cash rent logged as self-reported.", reminder: "Demo reminder sent to the tenant and sponsor.",
+      cash: "Cash rent logged as self-reported.", reminder: "Demo reminder sent to the tenant.",
       prompt: "Filing prompt ready for review.", review: "Filing summary opened.", file: "Mock return filed. Rental record updated.",
-      consent: "Sharing preference updated.", refund: "Demo deposit refunded.", publish: "Sample listing published."
+      refund: "Demo deposit refunded.", publish: "Sample listing published."
     })[action] || "Workspace updated.");
     return true;
   } catch (error) {
@@ -81,10 +79,11 @@ function renderRooms() {
   const budget = $("#budget-filter").value;
   const type = $("#type-filter").value;
   const amenity = $("#amenity-filter").value;
-  const fresh = $("#availability-filter").value === "fresh";
+  const availability = $("#availability-filter").value;
   const filtered = state.data.rooms.filter(room =>
     (!query || (room.n + " Northrise Ndola " + room.d + " " + room.amenities.join(" ")).toLowerCase().includes(query)) &&
-    (budget === "" || room.rent <= Number(budget)) && (!fresh || room.available && room.age <= 30) &&
+    (budget === "" || room.rent <= Number(budget)) &&
+    (availability === "any" || room.available && (availability !== "fresh" || room.age <= 30)) &&
     (!type || room.type === type) && (!amenity || room.amenities.includes(amenity))
   );
   $("#result-count").textContent = filtered.length + (filtered.length === 1 ? " sample room" : " sample rooms") + " near Northrise University, Ndola";
@@ -109,16 +108,19 @@ function renderRoomDetail() {
   $("#room-detail").innerHTML = photo(room, true) +
     '<div class="detail-body"><p class="eyebrow">' + escapeHTML(room.id) + ' · SAMPLE PROPERTY</p><h2 id="room-detail-title">' + escapeHTML(room.n) + '</h2>' +
     '<p>' + escapeHTML(room.description) + '</p><p>' + escapeHTML(room.landlord) + ' · ' + escapeHTML(room.d) + ' from Northrise University</p>' +
-    '<div class="breakdown-row"><span>Monthly rent</span><strong>' + money(room.rent) + '</strong></div>' +
-    '<div class="breakdown-row"><span>Escrow deposit</span><strong>' + money(room.deposit) + '</strong></div>' +
-    '<div class="room-meta">' + room.amenities.map(amenity => badge(amenity)).join("") + '</div>' +
-    '<p><strong>Trust score ' + room.score + '/100.</strong> Availability ' + (room.age === 0 ? "checked today." : "checked " + room.age + " days ago.") + '</p>' +
+    '<dl class="listing-prices"><div><dt>Monthly rent</dt><dd>' + money(room.rent) + '</dd></div>' +
+    '<div><dt>Escrow deposit</dt><dd>' + money(room.deposit) + '</dd></div></dl>' +
+    (room.amenities.length ? '<section class="listing-section"><h3>Amenities</h3><div class="room-meta">' +
+      room.amenities.map(amenity => badge(amenity)).join("") + '</div></section>' : '') +
+    '<section class="listing-section"><h3>Listing checks</h3><p><strong>Trust score ' + room.score + '/100.</strong> Availability ' +
+    (room.age === 0 ? "checked today." : "checked " + room.age + " days ago.") + '</p>' +
     (room.flags.length ? '<ul class="room-flag">' + room.flags.map(flag => '<li>' + escapeHTML(flag) + '</li>').join("") + '</ul>' : '') +
+    '<p class="small-note">The score uses listing checks, availability, price and duplicate-photo signals. Photo is illustrative.</p></section>' +
     (enquiryText ? '<p class="status-message">' + escapeHTML(enquiryText) + '</p>' : '') +
     '<div class="button-stack">' + button("Request a viewing", "enquire", { id: room.id }, !!enquiry || !room.available) +
     (hasBooking ? link("Open current booking", "rent") : button("Review deposit", "review-deposit", { id: room.id }, !eligible, "primary")) +
     '</div>' + (!eligible ? '<p class="small-note">Deposit booking requires an available room with recently checked details.</p>' : '') +
-    '<p class="small-note">The score uses listing checks, availability, price and duplicate-photo signals. Photo is illustrative.</p></div>';
+    '</div>';
 }
 
 function step(number, title, text, controls = "") {
@@ -145,18 +147,16 @@ function renderRent() {
   const d = state.data;
   const room = booking();
   const role = state.role;
-  const sponsor = role === "sponsor";
   const landlord = role === "landlord";
   const payment = currentStatus();
   const payable = d.dep === "released" && !d.closed && !["settled", "pending"].includes(payment?.st);
-  $("#rent-title").textContent = sponsor ? "Sponsor rent payment" : landlord ? "Rent collection" : "Booking & rent";
+  $("#rent-title").textContent = landlord ? "Rent collection" : "Booking & rent";
   $("#rent-lead").textContent = d.period + " · Zamtel Kwacha simulation";
   if (!room || d.dep === "refunded") {
     $("#rent-workspace").innerHTML = '<article class="panel"><h2>' + (d.dep === "refunded" ? "Deposit refunded" : "No active booking") +
-      '</h2><p>' + (sponsor ? "A tenant must book a room and confirm move-in before sponsor rent is payable." :
-        landlord ? "Rent collection starts once a tenant books a room and confirms move-in." : "Choose a room to start a booking and review its deposit.") +
+      '</h2><p>' + (landlord ? "Rent collection starts once a tenant books a room and confirms move-in." : "Choose a room to start a booking and review its deposit.") +
       '</p>' + (role === "tenant" ? link("Browse rooms", "listings") : "") + '</article>' +
-      (d.payments.length && !sponsor ? '<article class="panel table-panel"><h2>Payment history</h2>' + paymentsTable(d.payments, true) + '</article>' : "");
+      (d.payments.length ? '<article class="panel table-panel"><h2>Payment history</h2>' + paymentsTable(d.payments, true) + '</article>' : "");
     return;
   }
   const summary = '<article class="panel booking-card">' + photo(room) + '<div><p class="eyebrow">' + escapeHTML(room.id) +
@@ -166,22 +166,20 @@ function renderRent() {
   const rentText = d.closed ? "This rental period is filed." : payment?.st === "pending" ? "Awaiting provider confirmation. A receipt will appear after settlement." :
     payment?.st === "settled" ? "This month’s rent is confirmed." : payment?.st === "failed" ? "The last attempt failed. You can retry." :
     payment?.st === "reversed" ? "The payment was reversed. Rent is payable again." : "Monthly rent is payable after move-in.";
-  const pay = button("Review rent payment", "review-rent", { payer: sponsor ? "sponsor" : "tenant" }, !payable, "primary");
+  const pay = button("Review rent payment", "review-rent", {}, !payable, "primary");
   const steps = landlord ?
     step(1, "Move-in", d.dep === "released" ? "Tenant confirmed move-in." : "Waiting for the tenant to confirm move-in.") +
     step(2, "Send a reminder", d.reminder ? "A reminder was sent for this period." : rentText, button("Send demo reminder", "reminder", {}, !payable || d.reminder)) +
     step(3, "Record cash", "Cash is listed separately as self-reported rent from another sample tenant.", button("Log sample cash rent", "cash", {}, d.dep !== "released" || d.closed || d.cash.some(row => row.period === d.period))) :
-    sponsor ? step(1, "Confirm the room and rent period", escapeHTML(room.n) + " · " + escapeHTML(d.period)) +
-    step(2, "Pay as sponsor", rentText, pay) + step(3, "Keep your receipt", "A confirmed sponsor payment appears in your payment history.") :
     step(1, "Protected deposit", "Your simulated deposit payment is linked to this room.") +
     step(2, "Confirm move-in", d.dep === "held" ? "Confirm after receiving your keys, or cancel for a demo refund." : "Move-in confirmed. Deposit released.",
       d.dep === "held" ? button("Confirm move-in", "release", {}, false, "primary") + button("Cancel & refund", "refund", {}, false, "quiet") : "") +
     step(3, "Pay monthly rent", rentText, pay) + step(4, "Keep your receipt", "Confirmed rent receipts are available in payment history.");
   $("#rent-workspace").innerHTML = '<div class="content-grid">' + summary + '<article class="panel"><h2>' +
-    (sponsor ? "Pay for this tenancy" : landlord ? "Manage this period" : "Your booking steps") + '</h2>' + steps + '</article></div>' +
+    (landlord ? "Manage this period" : "Your booking steps") + '</h2>' + steps + '</article></div>' +
     (d.reminder && !landlord ? '<p class="status-message">Your landlord sent a rent reminder for ' + escapeHTML(d.period) + '.</p>' : '') +
     '<article class="panel table-panel"><h2>Payment history</h2>' +
-    paymentsTable(sponsor ? d.payments.filter(row => row.who.includes("(sponsor)")) : landlord ? [...d.payments, ...d.cash] : d.payments, true) + '</article>';
+    paymentsTable(landlord ? [...d.payments, ...d.cash] : d.payments, true) + '</article>';
 }
 
 function renderManage() {
@@ -217,23 +215,14 @@ function renderReturns() {
     '<tr><td colspan="6">No returns filed yet.</td></tr>';
 }
 
-function recordTable(rows, includeProperty) {
-  return table(["Period", ...(includeProperty ? ["Property"] : []), "Confirmed digital", "Self-reported cash", "Total"],
-    [...rows].reverse().map(row => [escapeHTML(row.m), ...(includeProperty ? [escapeHTML(propertyName(row.property))] : []),
+function recordTable(rows) {
+  return table(["Period", "Property", "Confirmed digital", "Self-reported cash", "Total"],
+    [...rows].reverse().map(row => [escapeHTML(row.m), escapeHTML(propertyName(row.property)),
       money(row.digital), money(row.cash), money(row.rent)]), "No filed rental periods yet.");
 }
 
 function renderRecords() {
-  const d = state.data;
-  const lender = state.role === "lender";
-  $("#record-title").textContent = lender ? "Lender rental-income review" : "Rental-income record";
-  $("#record-lead").textContent = lender ? "PAMO-style demo · Filed monthly totals shared by the landlord." : "Review your filed rental income and manage sharing with the sample lender.";
-  $("#record-table").innerHTML = lender && !d.consent ? '<p class="empty-state">Access locked. Ask the landlord to grant consent from their Rental record workspace.</p>' :
-    recordTable(d.record, !lender);
-  $("#record-extras").hidden = lender;
-  $("#consent-toggle").checked = d.consent;
-  $("#lender-preview").textContent = d.consent ? "Sharing enabled for " + d.record.length + " filed period(s). You can withdraw access here." :
-    "Sharing is off. A lender can only see filed monthly totals after you grant consent.";
+  $("#record-table").innerHTML = recordTable(state.data.record);
 }
 
 function renderIntegration() {
@@ -279,7 +268,6 @@ function renderOverview() {
   if (!role.title) return;
   const room = booking();
   const landlord = state.role === "landlord";
-  const sponsor = state.role === "sponsor";
   $("#welcome-eyebrow").textContent = role.name.toUpperCase() + " WORKSPACE";
   $("#welcome-title").textContent = role.title;
   $("#welcome-copy").textContent = role.copy;
@@ -289,7 +277,6 @@ function renderOverview() {
     stat("Booking", label(d.dep)) + stat("Current rent", room && d.dep !== "refunded" ? money(room.rent) : "—") +
     stat("Payment status", label(currentStatus()?.st || "none"));
   const next = landlord ? ["Manage properties", "Confirm vacancies and offer viewing times.", "manage", "Open properties"] :
-    sponsor ? ["Review rent for this month", "See the student's booking and current payment status.", "rent", "Open sponsor rent"] :
       room && d.dep !== "refunded" ? ["Continue your booking", room.n, "rent", "Open booking"] :
         ["Explore rooms near Northrise", "Compare rent, amenities and listing details.", "listings", "Browse rooms"];
   $("#next-title").textContent = next[0];
@@ -300,15 +287,15 @@ function renderOverview() {
     '<h2>This month’s rent</h2><div class="breakdown-row"><span>Confirmed digital</span><strong>' + money(d.totals.digital) +
     '</strong></div><div class="breakdown-row"><span>Cash · self-reported</span><strong>' + money(d.totals.cash) +
     '</strong></div>' + link("Review Sunga tax pocket", "returns") :
-    '<h2>' + (sponsor ? "Sponsor payment steps" : "From search to move-in") + '</h2>' +
-    (sponsor ? step(1, "Review the tenancy", "Check the property and rent period.") + step(2, "Pay and track status", "Open a receipt after confirmation.") :
+    '<h2>From search to move-in</h2>' +
       step(1, "Find a room and request a viewing", "Review the room photos, amenities and listing checks.") +
-      step(2, "Book and confirm move-in", "Pay the protected demo deposit, then confirm once you have the keys."));
+      step(2, "Book and confirm move-in", "Pay the protected demo deposit, then confirm once you have the keys.");
 }
 
 function navigate() {
   const role = roles[state.role];
   const requested = location.hash.slice(1);
+  $(".brand").href = "#" + role.home;
   const sectionId = role.pages.includes(requested) ? requested : role.home;
   if (sectionId !== requested) history.replaceState(null, "", "#" + sectionId);
   $$(".page-section").forEach(section => section.classList.toggle("active", section.id === sectionId));
@@ -436,9 +423,6 @@ $("#role-select").addEventListener("change", event => {
   if (state.data) render();
   history.replaceState(null, "", "#" + roles[state.role].home);
   navigate();
-});
-$("#consent-toggle").addEventListener("change", async event => {
-  if (!await runAction("consent", { enabled: event.target.checked })) event.target.checked = state.data.consent;
 });
 $("#config-form").addEventListener("submit", event => {
   event.preventDefault();

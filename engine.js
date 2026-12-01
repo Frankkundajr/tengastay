@@ -4,7 +4,7 @@
 const fs = require("fs"), path = require("path");
 const FILE = process.env.TENGASTAY_DATA_FILE || path.join(__dirname, "data", "db.json");
 const base = require("./config.json");
-const fresh = () => ({ cfg: { ...base }, dep: "none", payments: [], cash: [], consent: false, pocket: 0, returns: [], record: [], sms: "", smsOpen: false, seen: {}, audit: [], n: 0 });
+const fresh = () => ({ cfg: { ...base }, dep: "none", payments: [], cash: [], pocket: 0, returns: [], record: [], sms: "", smsOpen: false, seen: {}, audit: [], n: 0 });
 let db; try { db = JSON.parse(fs.readFileSync(FILE, "utf8")); } catch { db = fresh(); }
 const save = () => { fs.mkdirSync(path.dirname(FILE), { recursive: true }); fs.writeFileSync(FILE, JSON.stringify(db, null, 1)); };
 const log = (actor, what) => db.audit.unshift({ t: new Date().toISOString(), actor, what });
@@ -88,7 +88,7 @@ const actions = {
     need(db.dep === "released" && !closed() && !pendingRent() && !settledRent(), "A reminder is available when current rent is unpaid after move-in.");
     need(db.reminder !== period(), "A reminder was already sent this period.");
     db.reminder = period();
-    log("landlord", "Rent reminder sent to tenant and sponsor for " + activeRoom().id);
+    log("landlord", "Rent reminder sent to tenant for " + activeRoom().id);
   },
   deposit({ id }) { need(["none", "refunded"].includes(db.dep), "Deposit already paid.");
     const room = requireRoom(id || base.property);
@@ -105,14 +105,13 @@ const actions = {
     db.dep = "refunded";
     log("student", "Booking cancelled; demo deposit " + payment.id + " refunded");
   },
-  rent({ fail, pending, payer }) { openPeriod(); need(db.dep === "released", "Confirm move-in before paying rent.");
+  rent({ fail, pending }) { openPeriod(); need(db.dep === "released", "Confirm move-in before paying rent.");
     need(!pendingRent() && !settledRent(), "This rent is already paid or awaiting provider confirmation.");
     const room = activeRoom();
     const r = zamtel.charge({ fail }); db.seen[r.providerRef] = 1;
     const status = pending ? "pending" : r.status;
-    const sponsor = payer !== "tenant";
-    db.payments.push({ id: r.providerRef, property: room.id, landlord: room.landlord, what: "Rent", who: sponsor ? "Mr M. (sponsor)" : "Chanda (tenant)", amt: room.rent, st: status, period: period() });
-    syncPocket(); log(sponsor ? "sponsor" : "student", "Rent " + r.providerRef + " " + status);
+    db.payments.push({ id: r.providerRef, property: room.id, landlord: room.landlord, what: "Rent", who: "Chanda (tenant)", amt: room.rent, st: status, period: period() });
+    syncPocket(); log("student", "Rent " + r.providerRef + " " + status);
     return status === "failed" ? "Payment failed. No receipt issued. You can try again." : undefined; },
   settle() {
     openPeriod();
@@ -152,10 +151,9 @@ const actions = {
     db.pocket = 0; db.smsOpen = false; log("landlord", "Return filed " + r.ref); },
   config({ nilMonthly, rate }) { openPeriod(); need(Number.isFinite(nilMonthly) && Number.isFinite(rate) && nilMonthly >= 0 && rate >= 0 && rate <= 1, "Enter a nil band of 0 or more and a rate between 0 and 100%.");
     db.cfg.nilMonthly = +nilMonthly; db.cfg.rate = +rate; syncPocket(); log("admin", "Tax settings changed"); },
-  consent({ enabled }) { need(typeof enabled === "boolean", "Invalid consent"); db.consent = enabled; log("landlord", enabled ? "Lender sharing consent granted" : "Lender sharing consent withdrawn"); },
   reset() { db = fresh(); log("admin", "Demo reset"); }
 };
-const view = () => ({ consent: !!db.consent, cfg: db.cfg, dep: db.dep, booking: db.dep === "none" ? null : activeRoom().id, reminder: db.reminder === period(), enquiries: db.enquiries || [], closed: closed(),
+const view = () => ({ cfg: db.cfg, dep: db.dep, booking: db.dep === "none" ? null : activeRoom().id, reminder: db.reminder === period(), enquiries: db.enquiries || [], closed: closed(),
   payments: db.payments.map(addProperty), cash: db.cash.map(addProperty), pocket: db.pocket, returns: db.returns.map(addProperty), record: db.record.map(addProperty),
   sms: db.sms, smsOpen: db.smsOpen, smsReviewed: !!db.smsReviewed, audit: db.audit.slice(0, 25), period: period(), rooms: rooms(),
   totals: { digital: digital(), cash: cashSum(), total: total(), taxDue: taxDue() } });
