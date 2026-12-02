@@ -33,7 +33,7 @@ Responsive sidebar, hash-based workspace navigation, role-specific headings and 
 
 ## V4 challenge demo
 
-1. **Tenant** — Browse sample rooms near Northrise, filter by budget, room type, amenities or availability, and open a room to review its illustrative photo, deposit and trust signals. Request a viewing.
+1. **Tenant** — Browse sample rooms, filter by budget, room type, amenities or availability, and open a room to review its illustrative photo, deposit and trust signals. Request a viewing.
 2. **Landlord** — Open **Properties & enquiries** to confirm vacancy and offer a viewing time. The tenant can see the offer on the room detail. The landlord can also publish a new unverified sample listing.
 3. **Tenant** — Review and pay a demo deposit on a checked room. Confirm move-in to release it, or cancel while it is held and book again. After move-in, rent is payable by the tenant.
 4. **Tenant and Zamtel** — Review the rent amount and period. Simulate a delayed or failed payment. In the Zamtel view, confirm pending rent, replay a notification or reverse settled rent. A confirmed receipt identifies the payment, property and rental period.

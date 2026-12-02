@@ -8,7 +8,7 @@ const escapeHTML = value => String(value ?? "").replace(/[&<>"']/g, char => ({
 const money = value => "K" + Number(value || 0).toLocaleString("en-ZM", { maximumFractionDigits: 2 });
 const state = { data: null, role: "tenant", room: null, busy: false };
 const roles = {
-  tenant: { name: "Tenant", title: "Find a room near campus.", copy: "Compare student rooms, arrange a viewing and track your booking and rent.", pages: ["listings", "rent", "overview"], home: "listings" },
+  tenant: { name: "Tenant", title: "Find a room.", copy: "Compare student rooms, arrange a viewing and track your booking and rent.", pages: ["listings", "rent", "overview"], home: "listings" },
   landlord: { name: "Landlord", title: "Manage your rentals in one place.", copy: "Handle enquiries, track rent and prepare your monthly return.", pages: ["overview", "manage", "rent", "returns", "records", "settings"], home: "overview" },
   zra: { name: "ZRA", pages: ["integration"], home: "integration" },
   zamtel: { name: "Zamtel", pages: ["integration"], home: "integration" },
@@ -81,15 +81,15 @@ function renderRooms() {
   const amenity = $("#amenity-filter").value;
   const availability = $("#availability-filter").value;
   const filtered = state.data.rooms.filter(room =>
-    (!query || (room.n + " Northrise Ndola " + room.d + " " + room.amenities.join(" ")).toLowerCase().includes(query)) &&
+    (!query || (room.n + " " + room.amenities.join(" ")).toLowerCase().includes(query)) &&
     (budget === "" || room.rent <= Number(budget)) &&
     (availability === "any" || room.available && (availability !== "fresh" || room.age <= 30)) &&
     (!type || room.type === type) && (!amenity || room.amenities.includes(amenity))
   );
-  $("#result-count").textContent = filtered.length + (filtered.length === 1 ? " sample room" : " sample rooms") + " near Northrise University, Ndola";
+  $("#result-count").textContent = filtered.length + (filtered.length === 1 ? " sample room" : " sample rooms");
   $("#room-list").innerHTML = filtered.length ? filtered.map(room =>
     '<article class="room-card photo-card">' + photo(room) + '<div class="room-body">' +
-    '<div class="room-top"><div><h2>' + escapeHTML(room.n) + '</h2><p>' + escapeHTML(room.type) + ' · ' + escapeHTML(room.d) + ' from campus</p></div>' +
+    '<div class="room-top"><div><h2>' + escapeHTML(room.n) + '</h2><p>' + escapeHTML(room.type) + '</p></div>' +
     '<div class="room-rent">' + money(room.rent) + '<small> /mo</small></div></div>' +
     '<div class="room-meta">' + badge(room.available ? "Available" : "Unavailable", !room.available) +
     badge(room.ver ? "Details checked" : "Unverified", !room.ver) + '</div>' +
@@ -107,7 +107,7 @@ function renderRoomDetail() {
   const enquiryText = enquiry?.status === "Viewing offered" ? "Viewing offered · " + (enquiry.slot || "Time to be arranged") : enquiry?.status;
   $("#room-detail").innerHTML = photo(room, true) +
     '<div class="detail-body"><p class="eyebrow">' + escapeHTML(room.id) + ' · SAMPLE PROPERTY</p><h2 id="room-detail-title">' + escapeHTML(room.n) + '</h2>' +
-    '<p>' + escapeHTML(room.description) + '</p><p>' + escapeHTML(room.landlord) + ' · ' + escapeHTML(room.d) + ' from Northrise University</p>' +
+    '<p>' + escapeHTML(room.description) + '</p><p>' + escapeHTML(room.landlord) + '</p>' +
     '<dl class="listing-prices"><div><dt>Monthly rent</dt><dd>' + money(room.rent) + '</dd></div>' +
     '<div><dt>Escrow deposit</dt><dd>' + money(room.deposit) + '</dd></div></dl>' +
     (room.amenities.length ? '<section class="listing-section"><h3>Amenities</h3><div class="room-meta">' +
@@ -229,14 +229,14 @@ function renderIntegration() {
   const d = state.data;
   const zra = state.role === "zra";
   $("#integration-title").textContent = zra ? "ZRA filing review" : "Zamtel Kwacha operations";
-  $("#integration-copy").textContent = zra ? "Northrise campus area, Ndola · Voluntary mock submissions and recorded income." :
+  $("#integration-copy").textContent = zra ? "Voluntary mock submissions and recorded income." :
     "Simulated payment operations for deposits and rent.";
   if (zra) {
     const filed = d.record.filter(row => row.m === d.period);
     $("#integration-content").innerHTML = '<div class="stat-grid">' +
       stat("Filed returns", filed.length) + stat("Confirmed digital", money(filed.reduce((sum, row) => sum + row.digital, 0))) +
       stat("Self-reported cash", money(filed.reduce((sum, row) => sum + row.cash, 0))) + '</div>' +
-      '<article class="panel table-panel"><h2>Submitted monthly returns</h2><p>Includes only voluntarily filed demo records from this campus area.</p>' +
+      '<article class="panel table-panel"><h2>Submitted monthly returns</h2><p>Includes only voluntarily filed demo records.</p>' +
       table(["Period", "Property", "Landlord", "Digital", "Cash", "Mock tax", "Reference"], [...d.returns].reverse().map(row => {
         const record = d.record.find(item => item.m === row.m && item.property === row.property);
         return [escapeHTML(row.m), escapeHTML(propertyName(row.property)), escapeHTML(row.landlord), money(record?.digital), money(record?.cash), money(row.tax), escapeHTML(row.ref)];
@@ -278,7 +278,7 @@ function renderOverview() {
     stat("Payment status", label(currentStatus()?.st || "none"));
   const next = landlord ? ["Manage properties", "Confirm vacancies and offer viewing times.", "manage", "Open properties"] :
       room && d.dep !== "refunded" ? ["Continue your booking", room.n, "rent", "Open booking"] :
-        ["Explore rooms near Northrise", "Compare rent, amenities and listing details.", "listings", "Browse rooms"];
+        ["Explore available rooms", "Compare rent, amenities and listing details.", "listings", "Browse rooms"];
   $("#next-title").textContent = next[0];
   $("#next-copy").textContent = next[1];
   $("#next-link").href = "#" + next[2];

@@ -5,7 +5,28 @@ const fs = require("fs"), path = require("path");
 const FILE = process.env.TENGASTAY_DATA_FILE || path.join(__dirname, "data", "db.json");
 const base = require("./config.json");
 const fresh = () => ({ cfg: { ...base }, dep: "none", payments: [], cash: [], pocket: 0, returns: [], record: [], sms: "", smsOpen: false, seen: {}, audit: [], n: 0 });
-let db; try { db = JSON.parse(fs.readFileSync(FILE, "utf8")); } catch { db = fresh(); }
+const neutralPropertyId = id => id.replace(/\bNR-(?=\d{4}\b|P\d+\b)/g, "TS-");
+function loadState() {
+  let saved;
+  try { saved = JSON.parse(fs.readFileSync(FILE, "utf8")); }
+  catch { return fresh(); }
+
+  saved.cfg.property = neutralPropertyId(saved.cfg.property || base.property);
+  if (saved.booking) saved.booking = neutralPropertyId(saved.booking);
+  if (saved.listings) {
+    saved.listings = Object.fromEntries(Object.entries(saved.listings)
+      .map(([id, listing]) => [neutralPropertyId(id), listing]));
+  }
+  for (const room of [...(saved.published || []), ...(saved.enquiries || [])]) {
+    room.id = neutralPropertyId(room.id);
+  }
+  for (const row of [...saved.payments, ...saved.cash, ...saved.returns, ...saved.record]) {
+    if (row.property) row.property = neutralPropertyId(row.property);
+  }
+  for (const event of saved.audit) event.what = neutralPropertyId(event.what);
+  return saved;
+}
+let db = loadState();
 const save = () => { fs.mkdirSync(path.dirname(FILE), { recursive: true }); fs.writeFileSync(FILE, JSON.stringify(db, null, 1)); };
 const log = (actor, what) => db.audit.unshift({ t: new Date().toISOString(), actor, what });
 const period = () => new Date().toLocaleString("en-GB", { month: "short", year: "numeric", timeZone: "Africa/Lusaka" });
@@ -25,10 +46,10 @@ const need = (ok, msg) => { if (!ok) throw new Error(msg); };
 
 // ---- listing trust score (rules first; model for ambiguous cases is a later step) ----
 const ROOMS = [
-  { id: base.property, n: "Room 4, Banda House", landlord: base.landlord, rent: 1200, deposit: 1500, d: "0.4 km", age: 3, dup: false, ver: true, photo: "banda", alt: "Illustration of a cream boarding house with a shaded veranda", amenities: ["Wi-Fi", "Shared kitchen", "Furnished"], description: "A furnished single room with access to a shared kitchen and shaded outdoor space." },
-  { id: "NR-0210", n: "Self-contained, Kabwe Rd", landlord: "Mr Phiri", rent: 1350, deposit: 1350, d: "0.9 km", age: 12, dup: false, ver: true, photo: "kabwe", alt: "Illustration of a private student room with a bed and a desk", amenities: ["Wi-Fi", "Private bathroom", "Study desk"], description: "A private room with its own bathroom and a desk for quiet study." },
-  { id: "NR-0324", n: "Single room, Mine Lane", landlord: "Sample agent", rent: 450, deposit: 450, d: "0.6 km", age: 5, dup: true, ver: false, photo: "mine", alt: "Illustration of a modest boarding-house courtyard", amenities: ["Shared bathroom"], description: "A budget single room. Ask the listing contact about internet and viewing arrangements." },
-  { id: "NR-0408", n: "Shared 2-bed, Chilenje Rd", landlord: "Sample owner", rent: 1100, deposit: 1100, d: "1.2 km", age: 64, dup: false, ver: false, photo: "shared", alt: "Illustration of a shared student bedroom with two single beds", amenities: ["Shared kitchen", "Furnished"], description: "A bed in a furnished room shared by two students. Check current availability before arranging a viewing." }
+  { id: base.property, n: "Room 4, Banda House", landlord: base.landlord, rent: 1200, deposit: 1500, age: 3, dup: false, ver: true, photo: "banda", alt: "Illustration of a cream boarding house with a shaded veranda", amenities: ["Wi-Fi", "Shared kitchen", "Furnished"], description: "A furnished single room with access to a shared kitchen and shaded outdoor space." },
+  { id: "TS-0210", n: "Self-contained, Kabwe Rd", landlord: "Mr Phiri", rent: 1350, deposit: 1350, age: 12, dup: false, ver: true, photo: "kabwe", alt: "Illustration of a private student room with a bed and a desk", amenities: ["Wi-Fi", "Private bathroom", "Study desk"], description: "A private room with its own bathroom and a desk for quiet study." },
+  { id: "TS-0324", n: "Single room, Mine Lane", landlord: "Sample agent", rent: 450, deposit: 450, age: 5, dup: true, ver: false, photo: "mine", alt: "Illustration of a modest boarding-house courtyard", amenities: ["Shared bathroom"], description: "A budget single room. Ask the listing contact about internet and viewing arrangements." },
+  { id: "TS-0408", n: "Shared 2-bed, Chilenje Rd", landlord: "Sample owner", rent: 1100, deposit: 1100, age: 64, dup: false, ver: false, photo: "shared", alt: "Illustration of a shared student bedroom with two single beds", amenities: ["Shared kitchen", "Furnished"], description: "A bed in a furnished room shared by two students. Check current availability before arranging a viewing." }
 ];
 const ROOM_TYPES = ["Single room", "Self-contained", "Single room", "Shared room"];
 function rooms() { return [...ROOMS.map((room, index) => ({ ...room, type: ROOM_TYPES[index] })), ...(db.published || [])].map(seed => { const r = { ...seed, available: true, ...db.listings?.[seed.id] }; let s = 100; const f = [];
@@ -58,7 +79,7 @@ const actions = {
       ROOM_TYPES.includes(type) && Number.isSafeInteger(rent) && rent > 0 &&
       Number.isSafeInteger(deposit) && deposit > 0, "Enter a valid name, room type, description, rent and deposit.");
     const published = db.published ||= [];
-    const id = "NR-P" + (published.length + 1);
+    const id = "TS-P" + (published.length + 1);
     published.push({ id, n: name.trim(), type, rent, deposit, description: description.trim(), landlord: base.landlord,
       d: "Distance unconfirmed", age: 0, dup: false, ver: false, photo: "banda",
       alt: "Illustrative boarding house exterior", amenities: [] });
